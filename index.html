@@ -44,6 +44,8 @@ header p{margin:6px 0 0;opacity:.85}
 <style>
 #list{padding:6px 0 40px;display:grid;gap:14px}
 #sbox{padding-top:22px;position:relative}
+#bylab{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:16px;color:var(--soft)}#bylab[hidden]{display:none}#by{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink)}
+.sby{display:grid;gap:6px;margin:0 0 10px;font-size:15px;color:var(--soft);text-align:left}.sby input{font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink)}
 #q{width:100%;font:16px Inter,sans-serif;min-height:50px;padding:12px 44px 12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #q:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 #qx{position:absolute;right:4px;bottom:3px;background:transparent;color:var(--soft);font-size:20px;padding:6px 12px}
@@ -62,7 +64,8 @@ header p{margin:6px 0 0;opacity:.85}
 .arrow{font-size:22px;color:var(--wine)}
 </style>
 <main class="wrap">
-  <div id="sbox"><input id="q" type="search" placeholder="Cerca per nome o ingrediente (es. banane, vino)" aria-label="Cerca ricetta" autocomplete="off"><button id="qx" aria-label="Cancella ricerca" hidden>×</button></div>
+  <div id="sbox"><div style="position:relative"><input id="q" name="cerca_ricetta" type="search" placeholder="Cerca per nome o ingrediente (es. banane, vino)" aria-label="Cerca ricetta" autocomplete="off"><button id="qx" aria-label="Cancella ricerca" hidden>×</button></div>
+  <label id="bylab" hidden>Ricette di <select id="by" aria-label="Filtra per autore"></select></label></div>
   <section id="list"></section>
 
 <style>
@@ -175,7 +178,7 @@ header p{margin:6px 0 0;opacity:.85}
 </main>
 <div id="codebox" hidden role="dialog" aria-modal="true" aria-labelledby="cbt"><div class="cb">
   <h2 id="cbt">Codice di famiglia</h2>
-  <p style="margin:0">Per salvare o eliminare le ricette serve il codice di famiglia.</p>
+  <p style="margin:0">Per inventare una ricetta con «Cosa hai in casa?» serve il codice di famiglia.</p>
   <input id="cin" type="password" inputmode="numeric" autocomplete="off" aria-label="Codice di famiglia">
   <p id="cmsg"></p>
   <button id="cok">Conferma</button><button id="ccancel">Annulla</button>
@@ -300,7 +303,10 @@ notes:['Tira fuori dal frigo yogurt, burro e uova almeno mezz\'ora prima: se son
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let S={view:'list',id:null,cat:null,step:0,serv:null};
+let S={view:'list',id:null,cat:null,step:0,serv:null,by:''};
+const AUT=r=>r.by||'Luigi';const BYL=()=>ALL().filter(r=>!S.by||AUT(r)===S.by);
+const NK='ricettario_nome';let MYNAME='';try{MYNAME=localStorage.getItem(NK)||''}catch(e){}
+function byOpts(){const a=[...new Set(ALL().map(AUT))].sort((x,y)=>x.localeCompare(y,'it',{sensitivity:'base'}));if(S.by&&!a.includes(S.by))S.by='';$('bylab').hidden=a.length<2&&!S.by;$('by').innerHTML='<option value="">tutti</option>'+a.map(n=>`<option${n===S.by?' selected':''}>${esc(n)}</option>`).join('')}
 let T={left:0,run:false,end:0,tick:null,done:false},wake=null;
 
 const fmtQ=(q,u,f)=>{let v=q*f;v=v>=10?Math.round(v):Math.round(v*10)/10;return (String(v).replace('.',','))+(u?' '+u:'')};
@@ -316,19 +322,19 @@ const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>re
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function list(){
   const q=norm($('q').value.trim());
-  $('qx').hidden=!q;
+  $('qx').hidden=!q;byOpts();
   if(!q&&!S.cat){
-    $('list').innerHTML=(SAMPLE?'<button class="inv" id="inv"><b>Cosa hai in casa?</b><span>Dimmi gli ingredienti e inventiamo una ricetta</span></button>':'')+(DB&&SAMPLE?'<button class="inv add" id="addr"><b>Aggiungi una ricetta</b><span>Scrivila o fotografala, Claude la mette in ordine</span></button>':'')+(LOADERR?'<p class="err">Non riesco a caricare le ricette aggiunte dalla famiglia. Controlla la connessione e riapri l\'app.</p>':'')+'<div class="menu">'+CATS.map(c=>{const n=ALL().filter(r=>r.cat===c).length;return `<button class="tile${n?'':' zero'}" data-cat="${c}"><b>${c}</b><span>${n?n+(n===1?' ricetta':' ricette'):'Nessuna ricetta'}</span></button>`}).join('')+'</div>';
+    $('list').innerHTML=(SAMPLE?'<button class="inv" id="inv"><b>Cosa hai in casa?</b><span>Dimmi gli ingredienti e inventiamo una ricetta</span></button>':'')+(DB&&SAMPLE?'<button class="inv add" id="addr"><b>Aggiungi una ricetta</b><span>Scrivila o fotografala, Claude la mette in ordine</span></button>':'')+(LOADERR?'<p class="err">Non riesco a caricare le ricette aggiunte dalla famiglia. Controlla la connessione e riapri l\'app.</p>':'')+'<div class="menu">'+CATS.map(c=>{const n=BYL().filter(r=>r.cat===c).length;return `<button class="tile${n?'':' zero'}" data-cat="${c}"><b>${c}</b><span>${n?n+(n===1?' ricetta':' ricette'):'Nessuna ricetta'}</span></button>`}).join('')+'</div>';
     return;
   }
-  const F=q?ALL().filter(r=>q.split(/\s+/).every(w=>norm([r.name,r.cat,r.desc,...r.ing.map(i=>i[0])].join(' ')).includes(w))):ALL().filter(r=>r.cat===S.cat);
-  if(!F.length){$('list').innerHTML=`<p class="empty">${q?'Nessuna ricetta trovata.':'Ancora nessuna ricetta in questa sezione.'}</p>`;return}
+  const F=q?BYL().filter(r=>q.split(/\s+/).every(w=>norm([r.name,r.cat,r.desc,AUT(r),...r.ing.map(i=>i[0])].join(' ')).includes(w))):BYL().filter(r=>r.cat===S.cat);
+  if(!F.length){$('list').innerHTML=`<p class="empty">${q?'Nessuna ricetta trovata.':S.by?'Nessuna ricetta di '+esc(S.by)+' in questa sezione.':'Ancora nessuna ricetta in questa sezione.'}</p>`;return}
   const cats=CATS.filter(c=>F.some(r=>r.cat===c));
-  $('list').innerHTML=cats.map(c=>`<p class="cat">${esc(c)}</p>`+F.filter(r=>r.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'it',{sensitivity:'base'})).map(r=>`<button class="item" data-id="${r.id}"><span><h3>${esc(r.name)}</h3><small>${r.serv} ${esc(r.unit)} · ${esc(r.time)}</small></span><span class="arrow">→</span></button>`).join('')).join('');
+  $('list').innerHTML=cats.map(c=>`<p class="cat">${esc(c)}</p>`+F.filter(r=>r.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'it',{sensitivity:'base'})).map(r=>`<button class="item" data-id="${r.id}"><span><h3>${esc(r.name)}</h3><small>${r.serv} ${esc(r.unit)} · ${esc(r.time)} · di ${esc(AUT(r))}</small></span><span class="arrow">→</span></button>`).join('')).join('');
 }
 
 function txt(r,f){
-  return `${r.name}\n${r.desc}\nDosi: ${Math.round(r.serv*f)} ${r.unit} · ${r.time}\n\nINGREDIENTI\n`+r.ing.map(([n,q,u])=>`- ${n}: ${fmtQ(q,u,f)}`).join('\n')+`\n\nPROCEDIMENTO\n`+r.steps.map((s,i)=>`${i+1}. ${s[1]}`).join('\n')+(r.notes.length?`\n\nNOTE\n`+r.notes.map(n=>`- ${n}`).join('\n'):'')+`\n\nDal Ricettario Luigi`;
+  return `${r.name}\n${r.desc}\nDosi: ${Math.round(r.serv*f)} ${r.unit} · ${r.time}\n\nINGREDIENTI\n`+r.ing.map(([n,q,u])=>`- ${n}: ${fmtQ(q,u,f)}`).join('\n')+`\n\nPROCEDIMENTO\n`+r.steps.map((s,i)=>`${i+1}. ${s[1]}`).join('\n')+(r.notes.length?`\n\nNOTE\n`+r.notes.map(n=>`- ${n}`).join('\n'):'')+`\n\nRicetta di ${AUT(r)} · dal Ricettario Luigi`;
 }
 
 function slText(){const r=cur(),f=(S.serv||r.serv)/r.serv;const it=[...document.querySelectorAll('#slp input:checked')].map(c=>{const [n,q,u]=r.ing[+c.dataset.k];return `- ${n}: ${fmtQ(q,u,f)}`});return `Lista della spesa: ${r.name} (${Math.round(r.serv*f)} ${r.unit})\n`+(it.length?it.join('\n'):'(niente da comprare)')}
@@ -336,7 +342,7 @@ function slUpd(){const t=slText();$('slwa').href='https://wa.me/?text='+encodeUR
 function detail(){
   const r=cur(),f=(S.serv||r.serv)/r.serv;
   $('detail').innerHTML=`${r.gen?(r.parsed?'<span class="ai">Controlla la scheda e salvala</span>':'<span class="ai">Ricetta inventata da Claude</span>'):r.ai?'<span class="ai">Inventata da Claude · salvata nel ricettario</span>':''}<p style="margin:0 0 14px;text-align:justify;hyphens:auto">${esc(r.desc)}</p>
-  <div class="meta"><span>${esc(r.cat)}</span><span>Tempo: ${esc(r.time)}</span></div>
+  <div class="meta"><span>${esc(r.cat)}</span><span>Tempo: ${esc(r.time)}</span>${r.gen?'':`<span>Ricetta di ${esc(AUT(r))}</span>`}</div>
   <button class="go" id="start">Inizia a cucinare</button>
   <div class="share"><a class="wa" href="https://wa.me/?text=${encodeURIComponent(txt(r,f))}" target="_blank" rel="noopener">WhatsApp</a><a class="sms" href="sms:?&body=${encodeURIComponent(txt(r,f))}">SMS</a><button id="copy">Copia ricetta</button></div>
   <button class="slb" id="sl">Lista della spesa</button>
@@ -386,7 +392,7 @@ function show(){
   $('hsub').textContent=inv||addv?'Ricettario Luigi':r&&S.view!=='list'?r.serv+' '+r.unit:(S.cat?'Ricettario Luigi':'Le ricette di casa, pronte da cucinare passo per passo.');
   $('q').placeholder=S.cat?'Cerca in tutte le ricette':'Cerca per nome o ingrediente (es. banane, vino)';
   document.body.style.overflow=S.view==='cook'?'hidden':'';
-  if(S.view==='list')list();else if(S.view==='detail'){detail();if(r.gen){$('detail').insertAdjacentHTML('afterbegin',DB?'<button class="go save" id="save">Salva nel ricettario</button><p id="smsg" class="smsg"></p>':'');if(!r.parsed)$('detail').insertAdjacentHTML('beforeend','<button class="again" id="again">Inventane un\'altra</button>')}else if(r.saved&&DB){delArm=false;$('detail').insertAdjacentHTML('beforeend','<button class="again del" id="del">Elimina dal ricettario</button>')}}else if(inv)invForm();else if(addv)$('amsg').textContent='';else cook();
+  if(S.view==='list')list();else if(S.view==='detail'){detail();if(r.gen){$('detail').insertAdjacentHTML('afterbegin',DB?`<label class="sby">Il tuo nome<input id="sby" type="text" maxlength="40" autocomplete="given-name" placeholder="Es. Luigi" value="${esc(MYNAME)}"></label><button class="go save" id="save">Salva nel ricettario</button><p id="smsg" class="smsg"></p>`:'');if(!r.parsed)$('detail').insertAdjacentHTML('beforeend','<button class="again" id="again">Inventane un\'altra</button>')}else if(r.saved&&DB){delArm=false;$('detail').insertAdjacentHTML('beforeend','<button class="again del" id="del">Elimina dal ricettario</button>')}}else if(inv)invForm();else if(addv)$('amsg').textContent='';else cook();
 }
 function go(v,extra){stopT();Object.assign(S,{view:v},extra||{});lock(v==='cook');show();scrollTo(0,0)}
 
@@ -423,6 +429,7 @@ document.addEventListener('click',e=>{
   }
 });
 $('q').addEventListener('input',list);
+$('by').addEventListener('change',e=>{S.by=e.target.value;list()});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#slp'))slUpd()});
 function invForm(){const f=S.f||{};$('iing').value=f.ing||'';$('ipor').value=f.por||'';$('ipers').value=f.pers||2;$('itime').value=f.time||'';$('ibase').checked=f.base!==false;$('imsg').textContent='';$('igo').disabled=busy;$('igo').textContent=busy?'Sto inventando...':'Inventa la ricetta'}
 for(const id of['iing','ipor','ipers','itime','ibase'])$(id).addEventListener('input',()=>{S.f={ing:$('iing').value,por:$('ipor').value,pers:$('ipers').value,time:$('itime').value,base:$('ibase').checked}});
@@ -433,9 +440,11 @@ async function invent(){
   if(busy||!SAMPLE)return;
   const ing=$('iing').value.trim();if(!ing&&!PHOTO){$('imsg').textContent='Scatta una foto o scrivi almeno un ingrediente.';return}
   const por=$('ipor').value,pers=Math.max(1,Math.min(20,parseInt($('ipers').value)||2)),time=$('itime').value,base=$('ibase').checked;
+  const code=await getCode();if(!code)return;
   busy=true;$('igo').disabled=true;$('igo').textContent='Sto inventando...';$('imsg').textContent='Ci vuole qualche secondo.';
   try{
-    const j=await post({action:'invent',ing,por,pers,time,base,image:PHOTO?await b64(PHOTO):''});
+    const j=await post({action:'invent',code,ing,por,pers,time,base,image:PHOTO?await b64(PHOTO):''});
+    if(!j.ok&&j.error==='codice'){forgetCode();throw new Error('Il codice di famiglia non è giusto: tocca di nuovo «Inventa la ricetta» e riprova.')}
     if(!j.ok)throw new Error(j.error||'');
     const g=fromDoc('__gen',j.recipe);if(!g)throw new Error('');
     g.gen=true;g.saved=false;g.notes=g.notes.concat('Ti piace? Tocca "Salva nel ricettario" qui sopra.');
@@ -450,11 +459,9 @@ $('aphoto').addEventListener('change',async e=>{const f=e.target.files&&e.target
 async function parseRecipe(){
   if(busy)return;const text=$('atext').value.trim();
   if(!text&&!APHOTO){$('amsg').textContent='Scrivi la ricetta o fotografala.';return}
-  const code=await getCode();if(!code)return;
   busy=true;$('ago').disabled=true;$('ago').textContent='Sto preparando la scheda...';$('amsg').textContent='Ci vuole qualche secondo.';
   try{
-    const j=await post({action:'parse',code,text,image:APHOTO?await b64(APHOTO):''});
-    if(!j.ok&&j.error==='codice'){forgetCode();throw new Error('Il codice di famiglia non è giusto: riprova.')}
+    const j=await post({action:'parse',text,image:APHOTO?await b64(APHOTO):''});
     if(!j.ok)throw new Error(j.error||'');
     const g=fromDoc('__gen',j.recipe);if(!g)throw new Error('');
     g.gen=true;g.parsed=true;g.saved=false;
@@ -477,26 +484,28 @@ async function codeOk(){
 $('cin').addEventListener('keydown',e=>{if(e.key==='Enter')codeOk()});
 async function saveGen(btn){
   if(saving||!DB||!S.gen)return;
-  const code=await getCode();if(!code)return;
+  const nm=($('sby').value||'').trim().replace(/\s+/g,' ');
+  if(!nm){$('smsg').textContent='Scrivi il tuo nome, così si sa di chi è la ricetta.';$('sby').focus();return}
+  MYNAME=nm;try{localStorage.setItem(NK,nm)}catch(e){}
   saving=true;btn.disabled=true;btn.textContent='Salvataggio...';
   const g=S.gen;
-  const body={name:g.name,cat:g.cat,desc:g.desc,serv:g.serv,unit:g.unit,time:g.time,ai:!g.parsed,
+  const body={name:g.name,cat:g.cat,desc:g.desc,serv:g.serv,unit:g.unit,time:g.time,ai:!g.parsed,by:nm,
     ing:g.ing.map(i=>({n:i[0],q:i[1],u:i[2]})),steps:g.steps.map(s=>({t:s[0],x:s[1],s:s[2],i:s[3]})),notes:g.notes.filter(n=>!n.startsWith('Ti piace?'))};
-  try{const j=await post({action:'save',code,recipe:body});
-    if(!j.ok){if(j.error==='codice'){forgetCode();throw new Error('Il codice di famiglia non è giusto: tocca di nuovo Salva e riprova.')}throw new Error(j.error||'')}
+  try{const j=await post({action:'save',recipe:body});
+    if(!j.ok)throw new Error(j.error||'');
     saving=false;const id=j.id;U=U.filter(x=>x.id!==id).concat(fromDoc(id,body));go('detail',{id,cat:g.cat,gen:null,step:0,serv:null})}
   catch(err){saving=false;btn.disabled=false;btn.textContent='Salva nel ricettario';$('smsg').textContent=(err&&err.message)||'Salvataggio non riuscito. Controlla la connessione e riprova.'}
 }
 async function delSaved(btn){
   if(!delArm){delArm=true;btn.textContent='Tocca di nuovo per eliminarla davvero';setTimeout(()=>{if(delArm&&btn.isConnected){delArm=false;btn.textContent='Elimina dal ricettario'}},4000);return}
-  delArm=false;const code=await getCode();if(!code){btn.textContent='Elimina dal ricettario';return}
+  delArm=false;
   btn.disabled=true;const id=S.id;
-  try{const j=await post({action:'delete',code,id});if(!j.ok){if(j.error==='codice')forgetCode();throw new Error()}U=U.filter(x=>x.id!==id);go('list',{id:null})}catch(err){btn.disabled=false;btn.textContent='Eliminazione non riuscita, riprova'}
+  try{const j=await post({action:'delete',id});if(!j.ok)throw new Error();U=U.filter(x=>x.id!==id);go('list',{id:null})}catch(err){btn.disabled=false;btn.textContent='Eliminazione non riuscita, riprova'}
 }
 function fromDoc(id,d){
   const s=x=>String(x??'');
   if(!d||!Array.isArray(d.ing)||!Array.isArray(d.steps))return null;
-  return{id,saved:true,ai:!!d.ai,name:s(d.name)||'Ricetta',cat:CATS.includes(d.cat)?d.cat:'Secondi',desc:s(d.desc),serv:Number(d.serv)>0?Number(d.serv):1,unit:s(d.unit)||'persone',time:s(d.time),
+  return{id,saved:true,ai:!!d.ai,by:s(d.by).trim(),name:s(d.name)||'Ricetta',cat:CATS.includes(d.cat)?d.cat:'Secondi',desc:s(d.desc),serv:Number(d.serv)>0?Number(d.serv):1,unit:s(d.unit)||'persone',time:s(d.time),
     ing:d.ing.map(i=>[s(i.n),Number(i.q)>0?Number(i.q):1,s(i.u)]),steps:d.steps.map(t=>[s(t.t),s(t.x),Math.max(0,Number(t.s)||0),(Array.isArray(t.i)?t.i:[]).map(Number).filter(Number.isInteger)]),notes:(Array.isArray(d.notes)?d.notes:[]).map(s)};
 }
 let LOADERR=false;
