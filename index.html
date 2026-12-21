@@ -180,7 +180,7 @@ header p{margin:6px 0 0;opacity:.85}
 </main>
 <div id="codebox" hidden role="dialog" aria-modal="true" aria-labelledby="cbt"><div class="cb">
   <h2 id="cbt">Codice di famiglia</h2>
-  <p style="margin:0">Per inventare una ricetta con «Cosa hai in casa?» serve il codice di famiglia.</p>
+  <p style="margin:0">Per inventare una ricetta con «Cosa hai in casa?» o per modificarne una serve il codice di famiglia.</p>
   <input id="cin" type="password" inputmode="numeric" autocomplete="off" aria-label="Codice di famiglia">
   <p id="cmsg"></p>
   <button id="cok">Conferma</button><button id="ccancel">Annulla</button>
@@ -387,7 +387,7 @@ async function saveEdit(btn){
   try{await persistEdit(r.id,{name,desc,by});E[r.id]={name,desc,by};editing=false;go('detail')}
   catch(err){editing=false;btn.disabled=false;btn.textContent='Salva le modifiche';$('emsg').textContent=(err&&err.message)||'Salvataggio non riuscito. Riprova.'}
 }
-async function persistEdit(id,o){const j=await post(Object.assign({action:'edit',id},o));if(!j.ok)throw new Error(j.error||'')}
+async function persistEdit(id,o){const code=await getCode();if(!code)throw new Error('Per modificare serve il codice di famiglia.');const j=await post(Object.assign({action:'edit',code,id},o));if(!j.ok){if(j.error==='codice'){forgetCode();throw new Error('Il codice di famiglia non è giusto: tocca di nuovo «Salva le modifiche» e riprova.')}throw new Error(j.error||'')}}
 const cur=()=>S.id==='__gen'?S.gen:ALL().find(r=>r.id===S.id);
 let SAMPLE=null,busy=false;
 const API='https://script.google.com/macros/s/AKfycbyHe37gT1tcjVxt9EyE1-nhb05uj5fFA0UVkvlZ-meMduNFJxQn0hWlOsYUOKnzdiuaGw/exec';
