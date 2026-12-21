@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ricettario Luigi</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6e1f2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ricettario">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16100f);--ink:light-dark(#1d1514,#f3ebe8);--soft:light-dark(#6d5f5c,#b9aaa6);--wine:light-dark(#6e1f2f,#8c2a3e);--wine-ink:#fff;--acc:light-dark(#e2560f,#ff7a3a);--line:light-dark(#ece4e2,#2d2321);--card:light-dark(#faf6f5,#1f1716)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--wine);color:var(--wine-ink);padding:28px 0 26px;text-align:center}
+header h1{font-size:clamp(34px,7vw,50px)}
+header p{margin:6px 0 0;opacity:.85}
+.back{display:block;background:transparent;color:inherit;padding:8px 0;margin-bottom:6px;font-weight:600}
+</style>
+<header>
+  <div class="wrap">
+    <button class="back" id="back" hidden>← Indietro</button>
+    <h1 id="htitle">Ricettario Luigi</h1>
+    <p id="hsub">Le ricette di casa, pronte da cucinare passo per passo.</p>
+  </div>
+</header>
+
+<style>
+#list{padding:6px 0 40px;display:grid;gap:14px}
+#sbox{padding-top:22px;position:relative}
+#q{width:100%;font:16px Inter,sans-serif;min-height:50px;padding:12px 44px 12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#q:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+#qx{position:absolute;right:4px;bottom:3px;background:transparent;color:var(--soft);font-size:20px;padding:6px 12px}
+.empty{color:var(--soft);padding:20px 0}
+.menu{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-top:12px}
+@media(min-width:760px){.menu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:14px 20px;border-radius:18px;background:var(--wine);color:#fff;text-align:center}
+.tile b{font:400 28px/1.05 "DM Serif Display",Georgia,serif}
+.tile span{font-size:14px;opacity:.85}
+.tile.zero{background:var(--card);color:var(--soft);border:1px solid var(--line)}
+.tile.zero b{color:var(--ink)}
+.cat{font-size:14px;font-weight:600;color:var(--soft);margin:10px 0 0}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:start;color:inherit;width:100%}
+.item h3{font-size:24px}
+.item small{color:var(--soft);font-size:14px}
+.arrow{font-size:22px;color:var(--wine)}
+</style>
+<main class="wrap">
+  <div id="sbox"><input id="q" type="search" placeholder="Cerca per nome o ingrediente (es. banane, vino)" aria-label="Cerca ricetta" autocomplete="off"><button id="qx" aria-label="Cancella ricerca" hidden>×</button></div>
+  <section id="list"></section>
+
+<style>
+#detail{padding:20px 0 48px}
+.go{background:var(--acc);color:#fff;font-weight:700;font-size:18px;width:100%;min-height:58px;margin:6px 0 22px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--soft);font-size:15px;margin-bottom:14px}
+.serv{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.serv button{background:var(--card);border:1px solid var(--line);color:var(--ink);padding:6px 14px;font-size:20px}
+.cols{display:grid;gap:26px}
+@media(min-width:760px){.cols{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+#detail h2{font-size:26px;margin-bottom:10px}
+.ing{list-style:none;padding:0;margin:0}
+.ing li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ing b{font-weight:600;white-space:nowrap}
+.ing li span{text-align:justify;hyphens:auto}
+.note p{text-align:justify;hyphens:auto}
+.steps{padding-left:22px;margin:0}
+.steps li{margin-bottom:12px;text-align:justify;hyphens:auto}
+.share{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-10px 0 22px}
+.share a,.share button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none;padding:8px}
+.wa{background:#1f8f4e;color:#fff}.sms{background:var(--wine);color:#fff}
+.share button{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.slb{width:100%;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:16px;min-height:52px;margin:0 0 14px}
+.slp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:-4px 0 22px}
+.slh{margin:0 0 8px;color:var(--soft);font-size:14px}
+.sll{list-style:none;padding:0;margin:0 0 12px}
+.sll label{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.sll input{width:22px;height:22px;flex:none}.sll span{flex:1}.sll b{white-space:nowrap}
+.sll input:not(:checked)~span,.sll input:not(:checked)~b{text-decoration:line-through;opacity:.5}
+.slp .share{margin:0}
+.note{background:var(--card);border-left:4px solid var(--acc);padding:12px 16px;border-radius:8px;margin-top:22px;font-size:15px}
+.note p{margin:4px 0}
+</style>
+  <section id="detail" hidden></section>
+
+<style>
+.inv{width:100%;margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border-radius:18px;background:var(--acc);color:#fff;text-align:center}
+.inv b{font:400 26px/1.1 "DM Serif Display",Georgia,serif}.inv span{font-size:15px;opacity:.92}
+#invent{padding:22px 0 48px;display:grid;gap:14px}
+#invent label{display:grid;gap:6px;font-weight:600;font-size:15px}
+#invent textarea,#invent select,#invent input[type=number]{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+#invent textarea{min-height:110px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#invent .chk{display:flex;gap:10px;align-items:center;font-weight:400}
+#invent .chk input{width:22px;height:22px}
+#igo{background:var(--acc);color:#fff;font-weight:700;font-size:18px;min-height:58px}
+#igo:disabled{opacity:.6}
+.photo{display:grid;gap:10px;background:var(--card);border:1px dashed var(--soft);border-radius:14px;padding:14px}
+.pbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;background:var(--wine);color:#fff;font-weight:700;cursor:pointer}
+.photo input{position:absolute;width:1px;height:1px;opacity:0}
+.pprev{display:flex;gap:12px;align-items:center}.pprev img{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.pprev button{background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 14px}
+.or{text-align:center;color:var(--soft);font-size:14px;margin:0}
+#imsg{color:var(--soft);min-height:1.5em;margin:0}
+.ai{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--soft);margin-bottom:10px}
+.save{background:#1f8f4e;margin:0 0 6px}.smsg{margin:0 0 14px;color:var(--soft);font-size:14px;min-height:1.2em}
+.del{color:#b42318!important;border-color:#f0c4c0!important}
+.again{background:var(--card);border:1px solid var(--line);color:var(--ink);width:100%;margin-top:18px;font-weight:600}
+</style>
+  <section id="invent" hidden>
+    <p style="margin:0">Fotografa o scrivi cosa hai in frigo o in dispensa e Claude inventa una ricetta solo con quello.</p>
+    <div class="photo" id="pbox" hidden>
+      <label class="pbtn" for="iphoto" id="plabel">Scatta o scegli una foto degli ingredienti</label>
+      <input id="iphoto" type="file" accept="image/*">
+      <div class="pprev" id="pprev" hidden><img id="pimg" alt="Foto degli ingredienti"><button id="pdel">Togli la foto</button></div>
+    </div>
+    <p class="or" id="por" hidden>e/o</p>
+    <label for="iing">Ingredienti che hai
+      <textarea id="iing" placeholder="Es. 2 zucchine, 3 uova, pancetta, parmigiano"></textarea></label>
+    <div class="row2">
+      <label for="ipor">Portata
+        <select id="ipor"><option value="">Qualsiasi</option><option>Antipasti</option><option>Primi</option><option>Secondi</option><option>Contorni</option><option>Dolci</option></select></label>
+      <label for="ipers">Persone
+        <input id="ipers" type="number" min="1" max="20" value="2" inputmode="numeric"></label>
+    </div>
+    <label for="itime">Tempo a disposizione
+      <select id="itime"><option value="">Nessun limite</option><option value="20">Massimo 20 minuti</option><option value="40">Massimo 40 minuti</option><option value="60">Massimo un'ora</option></select></label>
+    <label class="chk" for="ibase"><input id="ibase" type="checkbox" checked> Posso usare anche olio, sale, pepe, aglio, cipolla e farina</label>
+    <button id="igo">Inventa la ricetta</button>
+    <p id="imsg" aria-live="polite"></p>
+  </section>
+
+<style>
+#add{padding:22px 0 48px;display:grid;gap:14px}
+#add label{display:grid;gap:6px;font-weight:600;font-size:15px}
+#add textarea{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-height:200px;resize:vertical}
+#ago{background:var(--wine);color:#fff;font-weight:700;font-size:18px;min-height:58px}#ago:disabled{opacity:.6}
+#amsg{color:var(--soft);min-height:1.5em;margin:0}
+.inv.add{background:var(--wine);margin-top:10px}
+#codebox{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+#codebox .cb{background:var(--bg);color:var(--ink);border-radius:18px;padding:22px;max-width:380px;width:100%;display:grid;gap:12px;text-align:center}
+#codebox h2{font-size:26px}
+#cin{font:24px Inter,sans-serif;text-align:center;letter-spacing:.3em;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+#cok{background:var(--wine);color:#fff;font-weight:700}#ccancel{background:transparent;color:var(--soft)}
+#cmsg{margin:0;color:#b42318;min-height:1.2em;font-size:14px}
+.err{background:#fdecea;color:#8a1c12;border-radius:12px;padding:12px 14px;margin-top:14px}
+</style>
+  <section id="add" hidden>
+    <p style="margin:0;text-align:justify">Scrivi o incolla la ricetta come ti viene, anche disordinata, oppure fotografa la pagina del libro o il biglietto scritto a mano. Claude la ordina in ingredienti e passaggi; prima di salvarla la controlli.</p>
+    <div class="photo">
+      <label class="pbtn" for="aphoto" id="alabel">Fotografa la ricetta</label>
+      <input id="aphoto" type="file" accept="image/*">
+      <div class="pprev" id="aprev" hidden><img id="aimg" alt="Foto della ricetta"><button id="adel">Togli la foto</button></div>
+    </div>
+    <label for="atext">Oppure scrivila qui
+      <textarea id="atext" placeholder="Es. Pasta alla norma per 4: 400 g di rigatoni, 2 melanzane..."></textarea></label>
+    <button id="ago">Prepara la scheda</button>
+    <p id="amsg" aria-live="polite"></p>
+  </section>
+</main>
+<div id="codebox" hidden role="dialog" aria-modal="true" aria-labelledby="cbt"><div class="cb">
+  <h2 id="cbt">Codice di famiglia</h2>
+  <p style="margin:0">Per salvare o eliminare le ricette serve il codice di famiglia.</p>
+  <input id="cin" type="password" inputmode="numeric" autocomplete="off" aria-label="Codice di famiglia">
+  <p id="cmsg"></p>
+  <button id="cok">Conferma</button><button id="ccancel">Annulla</button>
+</div></div>
+
+<style>
+#cook{position:fixed;inset:0;background:var(--wine);color:var(--wine-ink);display:flex;flex-direction:column;z-index:10}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px}
+.ctop button{background:rgba(255,255,255,.14);color:#fff}
+.prog{height:6px;background:rgba(255,255,255,.18);margin:0 18px;border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.cbody{flex:1;overflow:auto;padding:22px 18px;max-width:820px;width:100%;margin:0 auto}
+.cnum{font-size:15px;opacity:.8;margin-bottom:6px}
+.cbody h2{font-size:clamp(30px,6vw,44px);margin-bottom:16px}
+.ctext{font-size:clamp(20px,3.6vw,26px);line-height:1.45;text-align:justify;hyphens:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips span{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:999px;font-size:15px}
+.timer{margin-top:24px;background:rgba(0,0,0,.22);border-radius:18px;padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.tval{font:700 clamp(40px,10vw,60px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;flex:0 0 100%;text-align:center}
+.timer button{flex:1 1 0;min-height:52px}
+.timer button{background:#fff;color:var(--wine);font-weight:700}
+.timer button.sec{background:rgba(255,255,255,.16);color:#fff}
+.timer.done{background:var(--acc);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.75}}
+.cnav{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));max-width:820px;width:100%;margin:0 auto}
+.cnav button{min-height:60px;font-size:18px;font-weight:700}
+#prev{background:rgba(255,255,255,.14);color:#fff}
+#next{background:#fff;color:var(--wine)}
+</style>
+<section id="cook" hidden aria-live="polite">
+  <div class="ctop"><span id="cname"></span><button id="exit">Chiudi</button></div>
+  <div class="prog"><i id="bar"></i></div>
+  <div class="cbody" id="cbody"></div>
+  <div class="cnav"><button id="prev">← Indietro</button><button id="next">Avanti →</button></div>
+</section>
+
+<script>
+{
+const CATS=['Antipasti','Primi','Secondi','Contorni','Dolci'];
+const R=[
+{id:'zeppole-riso',name:'Zeppole siciliane di riso',cat:'Dolci',desc:'Frittelle di riso cotto nel latte, profumate di arancia, cannella e vaniglia, lievitate mezza giornata e fritte.',serv:30,unit:'zeppole',time:'circa 1 ora e mezza, più mezza giornata di riposo',
+ing:[['Riso',300,'g'],['Latte',1,'l'],['Vanillina',1,'bustina'],['Lievito di birra secco',10,'g'],['Farina',150,'g'],['Zucchero',60,'g'],['Cannella',0.5,'cucchiaino'],['Sale',1,'pizzico'],['Scorza d\'arancia grattugiata',1,'arancia'],['Olio di semi per friggere',1,'l'],['Miele per finire',150,'g'],['Acqua calda per diluire il miele',3,'cucchiai'],['Zucchero a velo per finire',2,'cucchiai'],['Cannella per finire',1,'cucchiaino']],
+steps:[
+['Cuoci il riso nel latte','Cuoci il riso nel litro di latte con il pizzico di sale, a fuoco basso, finché lo ha assorbito tutto. Mescola spesso perché non si attacchi: ci vogliono circa 30-35 minuti.',1800,[0,1,7]],
+['Fai intiepidire','Togli dal fuoco e lascia raffreddare il riso finché è tiepido: se è caldo, il lievito non lavora.',0,[]],
+['Sciogli il lievito','Sciogli il lievito secco in 2-3 cucchiai di acqua tiepida.',0,[3]],
+['Impasta','Al riso tiepido unisci la farina, lo zucchero, il lievito sciolto, la scorza d\'arancia, una spolverata di cannella e la vanillina. Mescola bene.',0,[4,5,3,8,6,2]],
+['Fai riposare','Copri la ciotola e lascia riposare mezza giornata (circa 6 ore) a temperatura ambiente.',21600,[]],
+['Friggi','Scalda abbondante olio di semi a circa 170 °C. Con le mani bagnate forma dei bastoncini (o prendi l\'impasto a cucchiaiate) e friggine pochi alla volta, 3-4 minuti, finché sono dorate.',210,[9]],
+['Ricopri di miele','Scalda il miele con l\'acqua calda, mescolando, finché diventa fluido e non troppo denso. Scola le zeppole su carta da cucina e ricoprile con il miele diluito, ancora calde. Per finire spolverale di zucchero a velo e cannella.',0,[10,11,12,13]]],
+notes:['Consiglio: la quantità di zeppole (circa 30), i tempi di cottura del riso e di frittura, la temperatura dell\'olio e la quantità di miele e acqua li ho aggiunti io: la ricetta originale non li indica.','Consiglio: forma le zeppole con le mani bagnate, così l\'impasto non si attacca.','Sono più buone appena fatte, ancora tiepide.']},
+{id:'arancini',name:'Arancini al ragù',cat:'Antipasti',desc:'La ricetta di un amico di Luigi: riso giallo saporito, cuore di ragù e mozzarella, pastella, pangrattato e frittura. Si preparano in due giorni.',serv:14,unit:'arancini',time:'circa 2 ore, più una notte di riposo',
+ing:[['Riso',500,'g'],['Acqua per il riso',900,'g'],['Burro',60,'g'],['Dado o sale',1,'dado'],['Salsa di pomodoro',3,'cucchiai'],['Zafferano (o curcuma)',1,'bustina'],['Ragù ben ristretto, con più carne trita del solito',600,'g'],['Mozzarella per pizza',300,'g'],['Farina per la pastella',200,'g'],['Acqua per la pastella',250,'ml'],['Pangrattato',300,'g'],['Olio di semi di girasole per friggere',1.5,'l']],
+steps:[
+['Il ragù (giorno 1)','Prepara un ragù con più carne trita del solito, bello gustoso e ben ristretto. Lascialo raffreddare.',0,[6]],
+['L\'acqua saporita (giorno 1)','Metti a bollire l\'acqua con il burro e il dado o il sale: deve essere bella saporita. Per colorare aggiungi qualche cucchiaiata di salsa di pomodoro e lo zafferano o la curcuma.',0,[1,2,3,4,5]],
+['Cuoci il riso','Quando bolle butta il riso e copri. Giralo abbastanza spesso, altrimenti si attacca, soprattutto verso fine cottura. In 14-15 minuti resta bello al dente.',870,[0]],
+['Fai raffreddare','Allarga il riso su un vassoio e lascialo raffreddare. Coprilo e tienilo in frigo fino al giorno dopo, insieme al ragù.',0,[]],
+['Forma gli arancini (giorno 2)','Con il riso freddo forma gli arancini: per ognuno metti al centro 40-42 g di ragù e 20-22 g di mozzarella e chiudi bene. Un arancino finito pesa circa 160 g.',0,[6,7]],
+['La pastella','Sbatti con la frusta acqua e farina: deve venire densa, ma non troppo.',0,[8,9]],
+['Impana','Passa ogni arancino nella pastella e poi nel pangrattato, coprendolo bene.',0,[10]],
+['Friggi','Friggi in abbondante olio di girasole a circa 160 °C, pochi alla volta, finché sono dorati. Scolali su carta da cucina.',330,[11]]],
+notes:['Versione grande da circa 250 g (come gli originali): per ogni arancino 62-66 g di ragù e 31-34 g di mozzarella; con 500 g di riso ne vengono circa 9. Friggili 8-9 minuti a 160 °C e controlla che la mozzarella al centro sia filante.','Il numero di arancini (circa 14) e le dosi di ragù, mozzarella, pastella, pangrattato e olio li ho calcolati partendo dai tuoi pesi. Anche i circa 5-6 minuti di frittura sono indicativi.','Consiglio: forma gli arancini con le mani leggermente bagnate, così il riso non si attacca.','Consiglio: un ragù più asciutto del solito non bagna il riso e l\'arancino non si apre in frittura.','Consiglio: friggine pochi alla volta e controlla l\'olio con un termometro da cucina: se scende troppo, gli arancini assorbono olio.']},
+{id:'pasta-cipolle-rosse',name:'Pasta con le cipolle rosse',cat:'Primi',desc:'La pasta di Luigi: cipolle rosse rosolate nel burro, un tocco di \'nduja se ti va, e parmigiano.',serv:4,unit:'persone',time:'circa 35 minuti',
+ing:[['Farfalle o fusilli',360,'g'],['Cipolle rosse medie',3,''],['Burro',50,'g'],['\'Nduja (facoltativa)',40,'g'],['Parmigiano grattugiato',60,'g'],['Sale grosso per l\'acqua',1,'cucchiaio']],
+steps:[
+['Metti su l\'acqua','Porta a bollore abbondante acqua e salala.',0,[5]],
+['Affetta le cipolle','Taglia le cipolle rosse a fettine sottili.',0,[1]],
+['Sciogli il burro','In una padella larga sciogli il burro a fuoco medio-basso.',0,[2]],
+['Rosola le cipolle','Quando il burro è sciolto aggiungi le cipolle e falle rosolare bene, mescolando spesso, finché sono morbide e dorate. Intanto butta la pasta.',840,[1]],
+['La \'nduja (se ti va)','Se ti piace, aggiungi la \'nduja sbriciolata e lasciala sciogliere nel condimento per un paio di minuti.',120,[3]],
+['Scola la pasta','Scola la pasta un minuto prima della fine della cottura, tenendo da parte un mestolo di acqua di cottura.',0,[0]],
+['Salta e servi','Versa la pasta nella padella con le cipolle, aggiungi il parmigiano e un goccio dell\'acqua tenuta da parte. Salta in padella per un minuto e servi subito.',60,[4]]],
+notes:['Per 3 persone bastano 270 g di pasta: usa il tasto − sulle porzioni e le dosi si ricalcolano.','Il goccio di acqua di cottura nel passaggio finale aiuta il parmigiano a diventare cremoso senza fare grumi.']},
+{id:'cinghiale',name:'Cinghiale in umido',cat:'Secondi',desc:'La ricetta del papà di un caro amico, con meno olio e un sughetto più ricco da raccogliere col pane.',serv:4,unit:'persone',time:'circa 2 ore e mezza',
+ing:[['Polpa di cinghiale a pezzi',1,'kg'],['Spicchi d\'aglio',5,''],['Foglie di alloro',7,''],['Rametti di rosmarino',3,''],['Rametti di salvia',2,''],['Olio extravergine d\'oliva',4,'cucchiai'],['Cipolla',1,''],['Carota',1,''],['Costa di sedano',1,''],['Farina (facoltativa)',2,'cucchiai'],['Vino rosso',200,'ml'],['Aceto di vino rosso',2,'cucchiai'],['Acqua o brodo caldo per il finale',150,'ml']],
+steps:[
+['Prepara il soffritto','Trita finemente cipolla, carota e sedano. Se vuoi un sugo più denso, passa i pezzi di carne nella farina e scuoti via l\'eccesso.',0,[6,7,8,9]],
+['Metti tutto nel tegame','Nel tegame versa l\'olio (basta velare il fondo). Aggiungi la carne, il trito, l\'aglio e gli aromi: alloro, rosmarino e salvia, meglio se chiusi in una retina o legati a mazzetto.',0,[0,5,1,2,3,4]],
+['Copri con acqua e cuoci piano','Copri tutto con acqua e cuoci a fuoco lento, con il coperchio socchiuso, finché l\'acqua è quasi del tutto assorbita e la carne è tenera. Ogni tanto gira e controlla.',7200,[]],
+['Sfuma con vino e aceto','Mescola vino e aceto e versali nel tegame. Alza il fuoco e lascia evaporare, ma fermati quando il liquido è quasi assorbito: non deve asciugarsi del tutto.',600,[10,11]],
+['Togli l\'olio in eccesso','Spegni un momento e inclina il tegame: se si raccoglie troppo olio da un lato, toglilo con un cucchiaio. Elimina alloro e rametti (o la retina).',0,[]],
+['Lega il sughetto','Riaccendi a fuoco medio, aggiungi l\'acqua o il brodo caldo e scuoti il tegame per un paio di minuti, finché olio e liquido si uniscono in una salsina cremosa. Assaggia e aggiusta di sale.',180,[12]]],
+notes:['Il biglietto originale non indica la quantità di carne: le dosi sono calcolate su circa 1 kg. Le 2 ore di cottura sono indicative, regolati su quando la carne è tenera.','Per non disperdere gli aghi di rosmarino, metti tutti gli aromi in una retina o legali a mazzetto con lo spago.','Se il sugo è poco, nell\'ultimo passaggio aggiungi un altro goccio d\'acqua. Volendo, insieme al vino puoi mettere un cucchiaio di concentrato di pomodoro.','Va bene anche per lepre o coniglio, che cuociono più in fretta (circa 1 ora e mezza).']},
+{id:'torta-banane',name:'Torta soffice alle banane',cat:'Dolci',desc:'Torta soffice e umida alle banane con gocce di cioccolato, col Bimby. Ricostruita a dicembre 2026: la ricetta originale di quest\'estate non si è trovata.',serv:10,unit:'fette',time:'circa 1 ora e 10 minuti',
+ing:[['Banane ben mature (peso senza buccia)',300,'g'],['Succo di limone',1,'cucchiaino'],['Uova a temperatura ambiente',3,''],['Zucchero',140,'g'],['Olio di semi di girasole',90,'ml'],['Vanillina',1,'bustina'],['Farina 00',250,'g'],['Lievito per dolci',16,'g'],['Cannella (facoltativa)',0.5,'cucchiaino'],['Sale',1,'pizzico'],['Gocce di cioccolato',100,'g'],['Zucchero a velo',1,'cucchiaio']],
+steps:[
+['Prepara forno e stampo','Accendi il forno statico a 180 °C. Imburra e infarina uno stampo da 24 cm, oppure foderalo con carta forno.',0,[]],
+['Monta uova e zucchero','Inserisci la farfalla. Nel boccale uova e zucchero: 4 min 37 °C vel. 4, poi altri 2 min vel. 4 senza temperatura. Deve venire un composto chiaro e spumoso.',360,[2,3]],
+['Banane e olio','Togli la farfalla. Aggiungi le banane a pezzi con il succo di limone, l\'olio e la vanillina: 20 sec vel. 4.',20,[0,1,4,5]],
+['Polveri','Aggiungi farina, lievito, cannella e sale: 20 sec vel. 4. Riporta l\'impasto sul fondo con la spatola e ripeti 10 sec vel. 4, solo finché è tutto amalgamato.',30,[6,7,8,9]],
+['Gocce di cioccolato','Aggiungi le gocce di cioccolato leggermente infarinate: 15 sec antiorario vel. 2, oppure mescolale a mano con la spatola.',15,[10]],
+['Cuoci','Versa nello stampo e inforna a 180 °C per 40-45 minuti. È pronta quando lo stecchino esce asciutto ma la superficie è ancora morbida al tatto.',2700,[]],
+['Fai raffreddare','Lasciala 10 minuti nello stampo, poi sformala su una gratella. Da fredda spolvera con lo zucchero a velo.',600,[11]]],
+notes:['Infarina leggermente le gocce di cioccolato prima di aggiungerle: così non vanno tutte sul fondo.','Più le banane sono mature (buccia con macchie scure), più la torta viene dolce e umida.','Non lavorare troppo l\'impasto dopo aver messo la farina: è questo che la tiene soffice.','Si conserva 3-4 giorni sotto una campana o avvolta nella pellicola.']},
+{id:'mostaccioli',name:'Mostaccioli di San Francesco',cat:'Dolci',desc:'Biscotti rustici al vino rosso, miele e uvetta, senza uova né burro.',serv:30,unit:'biscotti',time:'circa 1 ora e 20 minuti',
+ing:[['Farina 00',500,'g'],['Zucchero (più un po\' per la superficie)',150,'g'],['Miele',100,'g'],['Vino rosso',150,'ml'],['Olio di semi di girasole',80,'ml'],['Uvetta sultanina',80,'g'],['Lievito per dolci vanigliato',16,'g']],
+steps:[
+['Ammolla l\'uvetta','Metti l\'uvetta in acqua tiepida per 10 minuti, poi strizzala e asciugala bene.',600,[5]],
+['Scalda i liquidi','In un pentolino scalda appena il vino con il miele, mescolando finché il miele si scioglie. Non deve bollire. Lascia intiepidire.',0,[3,2]],
+['Unisci i liquidi','In una ciotola mescola il vino col miele, l\'olio e lo zucchero.',0,[4,1]],
+['Impasta','Aggiungi poco alla volta la farina setacciata con il lievito, poi l\'uvetta. Lavora fino a un impasto morbido e non appiccicoso: se attacca aggiungi un cucchiaio di farina, se è troppo duro un goccio di vino.',0,[0,6]],
+['Fai riposare','Copri l\'impasto con la pellicola e lascialo riposare 30 minuti a temperatura ambiente.',1800,[]],
+['Forma i biscotti','Stendi l\'impasto a circa 1 cm e taglia rombi o bastoncini ovali di 6-8 cm. Mettili su una teglia con carta forno e spolverali di zucchero. Intanto accendi il forno statico a 180 °C.',0,[]],
+['Cuoci','Inforna a 180 °C per 15-18 minuti: devono restare morbidi dentro e appena dorati sotto.',1020,[]],
+['Fai raffreddare','Lasciali raffreddare del tutto sulla griglia: si induriscono raffreddandosi. Poi chiudili in una scatola di latta.',1800,[]]],
+notes:['Con un vino rosso corposo e scuro (Gaglioppo, Aglianico) prendono il colore rosato e il profumo giusti.','Si conservano circa 2 settimane in una scatola di latta; il giorno dopo sono ancora più buoni.']},
+{id:'pan-dei-morti',name:'Pan dei morti soffice con yogurt',cat:'Dolci',desc:'Impasto da torta al burro e yogurt con uvetta, arancia candita, gocce di cioccolato e cannella. Col Bimby.',serv:14,unit:'pezzi',time:'circa 1 ora e 15 minuti',
+ing:[['Burro morbido',160,'g'],['Zucchero',140,'g'],['Miele (o sciroppo di glucosio)',20,'g'],['Vanillina',1,'bustina'],['Scorza di limone grattugiata',1,'cucchiaino'],['Uova a temperatura ambiente',2,''],['Yogurt bianco intero',60,'g'],['Farina 00',150,'g'],['Amido di mais o frumento',60,'g'],['Cacao amaro',15,'g'],['Cannella',1,'cucchiaino'],['Lievito per dolci',8,'g'],['Sale',1,'pizzico'],['Uvetta sultanina',80,'g'],['Arancia candita a cubetti',50,'g'],['Gocce di cioccolato',50,'g']],
+steps:[
+['Ammolla l\'uvetta','Metti l\'uvetta in acqua tiepida per 10 minuti, poi strizzala bene e asciugala con carta da cucina.',600,[13]],
+['Monta il burro','Inserisci la farfalla. Nel boccale burro, zucchero, miele, vanillina e scorza di limone: 2 min vel. 4, fino a una crema chiara.',120,[0,1,2,3,4]],
+['Uova e yogurt','Con le lame in movimento a vel. 4, aggiungi le uova una alla volta dal foro del coperchio, poi lo yogurt: 1 min vel. 4.',60,[5,6]],
+['Polveri','Togli la farfalla. Aggiungi farina, amido, cacao, cannella, lievito e sale: 30 sec vel. 4. Riporta l\'impasto sul fondo con la spatola e ripeti 10 sec vel. 4.',40,[7,8,9,10,11,12]],
+['Frutta e cioccolato','Aggiungi uvetta, arancia candita e gocce di cioccolato: 20 sec antiorario vel. 2. Deve venire un impasto denso da torta, non da biscotti.',20,[13,14,15]],
+['Riposo in frigo','Trasferisci l\'impasto in una ciotola, copri e lascialo in frigo: si rassoda e in forno non si allarga troppo.',1800,[]],
+['Forma','Accendi il forno statico a 170 °C. Con un cucchiaio o un porzionatore da gelato fai mucchietti da circa 60 g su carta forno, distanziati di 5 cm, e schiacciali appena.',0,[]],
+['Cuoci','Inforna a 170 °C per 16-18 minuti. Lo stecchino deve uscire appena umido: non asciugarli.',1020,[]],
+['Conserva chiusi','Lasciali intiepidire sulla teglia per 10 minuti, poi falli raffreddare su una gratella e chiudili subito in un sacchetto o in una scatola ermetica.',600,[]]],
+notes:['Tira fuori dal frigo yogurt, burro e uova almeno mezz\'ora prima: se sono freddi l\'impasto si smonta e vengono meno soffici.','Se l\'impasto è troppo molle per formare i mucchietti, prolunga il riposo in frigo a 1 ora.','Per averli più alti, cuocili negli stampini da muffin per 18-20 minuti.','Per farli restare morbidi più giorni: al posto dei 160 g di burro usa 100 g di burro e 60 ml di olio di semi, porta il miele a 40 g e lo zucchero a 120 g, lo yogurt a 75 g, e cuocili 15-16 minuti.','Conservazione: chiudili ancora tiepidi in una scatola ermetica con una fetta di mela, da cambiare ogni giorno, e restano morbidi 3-4 giorni. Quelli in più congelali uno per uno; se uno si è indurito, 8-10 secondi di microonde lo fanno tornare morbido.']}
+];
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let S={view:'list',id:null,cat:null,step:0,serv:null};
+let T={left:0,run:false,end:0,tick:null,done:false},wake=null;
+
+const fmtQ=(q,u,f)=>{let v=q*f;v=v>=10?Math.round(v):Math.round(v*10)/10;return (String(v).replace('.',','))+(u?' '+u:'')};
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60),x=s%60;return m+':'+String(x).padStart(2,'0')};
+let U=[],UL=false,DB=null,saving=false,delArm=false;const ALL=()=>R.concat(U);
+const cur=()=>S.id==='__gen'?S.gen:ALL().find(r=>r.id===S.id);
+let SAMPLE=null,busy=false;
+const API='https://script.google.com/macros/s/AKfycbyHe37gT1tcjVxt9EyE1-nhb05uj5fFA0UVkvlZ-meMduNFJxQn0hWlOsYUOKnzdiuaGw/exec';
+const apiOn=()=>/^https:\/\/script\.google\.com\//.test(API);
+async function post(o){const r=await fetch(API,{method:'POST',body:JSON.stringify(o)});return r.json()}
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(blob)});
+
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function list(){
+  const q=norm($('q').value.trim());
+  $('qx').hidden=!q;
+  if(!q&&!S.cat){
+    $('list').innerHTML=(SAMPLE?'<button class="inv" id="inv"><b>Cosa hai in casa?</b><span>Dimmi gli ingredienti e inventiamo una ricetta</span></button>':'')+(DB&&SAMPLE?'<button class="inv add" id="addr"><b>Aggiungi una ricetta</b><span>Scrivila o fotografala, Claude la mette in ordine</span></button>':'')+(LOADERR?'<p class="err">Non riesco a caricare le ricette aggiunte dalla famiglia. Controlla la connessione e riapri l\'app.</p>':'')+'<div class="menu">'+CATS.map(c=>{const n=ALL().filter(r=>r.cat===c).length;return `<button class="tile${n?'':' zero'}" data-cat="${c}"><b>${c}</b><span>${n?n+(n===1?' ricetta':' ricette'):'Nessuna ricetta'}</span></button>`}).join('')+'</div>';
+    return;
+  }
+  const F=q?ALL().filter(r=>q.split(/\s+/).every(w=>norm([r.name,r.cat,r.desc,...r.ing.map(i=>i[0])].join(' ')).includes(w))):ALL().filter(r=>r.cat===S.cat);
+  if(!F.length){$('list').innerHTML=`<p class="empty">${q?'Nessuna ricetta trovata.':'Ancora nessuna ricetta in questa sezione.'}</p>`;return}
+  const cats=CATS.filter(c=>F.some(r=>r.cat===c));
+  $('list').innerHTML=cats.map(c=>`<p class="cat">${esc(c)}</p>`+F.filter(r=>r.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'it',{sensitivity:'base'})).map(r=>`<button class="item" data-id="${r.id}"><span><h3>${esc(r.name)}</h3><small>${r.serv} ${esc(r.unit)} · ${esc(r.time)}</small></span><span class="arrow">→</span></button>`).join('')).join('');
+}
+
+function txt(r,f){
+  return `${r.name}\n${r.desc}\nDosi: ${Math.round(r.serv*f)} ${r.unit} · ${r.time}\n\nINGREDIENTI\n`+r.ing.map(([n,q,u])=>`- ${n}: ${fmtQ(q,u,f)}`).join('\n')+`\n\nPROCEDIMENTO\n`+r.steps.map((s,i)=>`${i+1}. ${s[1]}`).join('\n')+(r.notes.length?`\n\nNOTE\n`+r.notes.map(n=>`- ${n}`).join('\n'):'')+`\n\nDal Ricettario Luigi`;
+}
+
+function slText(){const r=cur(),f=(S.serv||r.serv)/r.serv;const it=[...document.querySelectorAll('#slp input:checked')].map(c=>{const [n,q,u]=r.ing[+c.dataset.k];return `- ${n}: ${fmtQ(q,u,f)}`});return `Lista della spesa: ${r.name} (${Math.round(r.serv*f)} ${r.unit})\n`+(it.length?it.join('\n'):'(niente da comprare)')}
+function slUpd(){const t=slText();$('slwa').href='https://wa.me/?text='+encodeURIComponent(t);$('slsms').href='sms:?&body='+encodeURIComponent(t)}
+function detail(){
+  const r=cur(),f=(S.serv||r.serv)/r.serv;
+  $('detail').innerHTML=`${r.gen?(r.parsed?'<span class="ai">Controlla la scheda e salvala</span>':'<span class="ai">Ricetta inventata da Claude</span>'):r.ai?'<span class="ai">Inventata da Claude · salvata nel ricettario</span>':''}<p style="margin:0 0 14px;text-align:justify;hyphens:auto">${esc(r.desc)}</p>
+  <div class="meta"><span>${esc(r.cat)}</span><span>Tempo: ${esc(r.time)}</span></div>
+  <button class="go" id="start">Inizia a cucinare</button>
+  <div class="share"><a class="wa" href="https://wa.me/?text=${encodeURIComponent(txt(r,f))}" target="_blank" rel="noopener">WhatsApp</a><a class="sms" href="sms:?&body=${encodeURIComponent(txt(r,f))}">SMS</a><button id="copy">Copia ricetta</button></div>
+  <button class="slb" id="sl">Lista della spesa</button>
+  <div class="slp" id="slp" hidden><p class="slh">Togli la spunta a quello che hai già in casa, poi manda la lista.</p><ul class="sll">${r.ing.map(([n,q,u],k)=>`<li><label><input type="checkbox" data-k="${k}" checked> <span>${esc(n)}</span> <b>${fmtQ(q,u,f)}</b></label></li>`).join('')}</ul><div class="share"><a class="wa" id="slwa" href="#" target="_blank" rel="noopener">WhatsApp</a><a class="sms" id="slsms" href="#">SMS</a><button id="slcopy">Copia lista</button></div></div>
+  <div class="cols"><div><h2>Ingredienti</h2>
+  <div class="serv"><button id="minus" aria-label="Meno">−</button><span><b>${S.serv||r.serv}</b> ${esc(r.unit)}</span><button id="plus" aria-label="Più">+</button></div>
+  <ul class="ing">${r.ing.map(([n,q,u])=>`<li><span>${esc(n)}</span><b>${fmtQ(q,u,f)}</b></li>`).join('')}</ul></div>
+  <div><h2>Procedimento</h2><ol class="steps">${r.steps.map(s=>`<li><b>${esc(s[0])}.</b> ${esc(s[1])}</li>`).join('')}</ol>
+  <div class="note"><b>Note</b>${r.notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div></div></div>`;
+}
+
+function cook(){
+  const r=cur(),s=r.steps[S.step],f=(S.serv||r.serv)/r.serv,n=r.steps.length;
+  $('cname').textContent=r.name;
+  $('bar').style.width=((S.step+1)/n*100)+'%';
+  $('cbody').innerHTML=`<div class="cnum">Passaggio ${S.step+1} di ${n}</div><h2>${esc(s[0])}</h2><div class="ctext">${esc(s[1])}</div>
+  ${s[3].length?`<div class="chips">${s[3].map(i=>`<span>${esc(r.ing[i][0])}: ${fmtQ(r.ing[i][1],r.ing[i][2],f)}</span>`).join('')}</div>`:''}
+  ${s[2]?`<div class="timer" id="timer"><span class="tval" id="tval">${fmtT(s[2])}</span><button id="tgo">Avvia timer</button><button class="sec" id="treset">Azzera</button></div>`:''}`;
+  $('prev').disabled=S.step===0;$('prev').style.opacity=S.step===0?.4:1;
+  $('next').textContent=S.step===n-1?'Fine ✓':'Avanti →';
+}
+
+function stopT(){clearInterval(T.tick);T={left:0,run:false,end:0,tick:null,done:false}}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.4,.8].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.3,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.35);o.start(a.currentTime+t);o.stop(a.currentTime+t+.35)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+function tickT(){
+  const l=(T.end-Date.now())/1000,v=$('tval');if(!v)return;
+  v.textContent=fmtT(l);
+  if(l<=0){clearInterval(T.tick);T.run=false;T.done=true;$('timer').classList.add('done');v.textContent='Fatto!';$('tgo').textContent='Ok';beep()}
+}
+function toggleT(){
+  const s=cur().steps[S.step];
+  if(T.done){stopT();cook();return}
+  if(T.run){T.left=(T.end-Date.now())/1000;T.run=false;clearInterval(T.tick);$('tgo').textContent='Riprendi'}
+  else{T.end=Date.now()+(T.left||s[2])*1000;T.run=true;T.tick=setInterval(tickT,250);tickT();$('tgo').textContent='Pausa'}
+}
+
+async function lock(on){try{if(on&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen');else if(wake){await wake.release();wake=null}}catch(e){}}
+
+function show(){
+  let r=cur();
+  if((S.view==='detail'||S.view==='cook')&&!r){if(String(S.id).startsWith('f')&&!UL){$('list').hidden=true;$('sbox').hidden=true;$('invent').hidden=true;$('cook').hidden=true;$('detail').hidden=false;$('detail').textContent='Caricamento della ricetta...';return}S.view='list';S.id=null}
+  $('list').hidden=S.view!=='list';$('sbox').hidden=S.view!=='list';$('invent').hidden=S.view!=='invent';$('add').hidden=S.view!=='add';$('detail').hidden=S.view!=='detail';$('cook').hidden=S.view!=='cook';
+  const home=S.view==='list'&&!S.cat;
+  $('back').hidden=home;
+  const inv=S.view==='invent',addv=S.view==='add';
+  $('htitle').textContent=addv?'Aggiungi una ricetta':inv?'Inventiamo una ricetta':r&&S.view!=='list'?r.name:(S.cat||'Ricettario Luigi');
+  $('hsub').textContent=inv||addv?'Ricettario Luigi':r&&S.view!=='list'?r.serv+' '+r.unit:(S.cat?'Ricettario Luigi':'Le ricette di casa, pronte da cucinare passo per passo.');
+  $('q').placeholder=S.cat?'Cerca in tutte le ricette':'Cerca per nome o ingrediente (es. banane, vino)';
+  document.body.style.overflow=S.view==='cook'?'hidden':'';
+  if(S.view==='list')list();else if(S.view==='detail'){detail();if(r.gen){$('detail').insertAdjacentHTML('afterbegin',DB?'<button class="go save" id="save">Salva nel ricettario</button><p id="smsg" class="smsg"></p>':'');if(!r.parsed)$('detail').insertAdjacentHTML('beforeend','<button class="again" id="again">Inventane un\'altra</button>')}else if(r.saved&&DB){delArm=false;$('detail').insertAdjacentHTML('beforeend','<button class="again del" id="del">Elimina dal ricettario</button>')}}else if(inv)invForm();else if(addv)$('amsg').textContent='';else cook();
+}
+function go(v,extra){stopT();Object.assign(S,{view:v},extra||{});lock(v==='cook');show();scrollTo(0,0)}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.cat){$('q').value='';return go('list',{cat:t.dataset.cat,id:null})}
+  if(t.dataset.id){const rr=ALL().find(x=>x.id===t.dataset.id);$('q').value='';return go('detail',{id:rr.id,cat:rr.cat,step:0,serv:null})}
+  const r=cur();
+  switch(t.id){
+    case 'back':if(S.view==='detail'&&S.id==='__gen')return go(S.gen&&S.gen.parsed?'add':'invent');if(S.view==='invent'||S.view==='add')return go('list',{cat:null,id:null});return S.view==='list'?go('list',{cat:null,id:null}):go('list',{id:null});
+    case 'inv':return go('invent',{cat:null});
+    case 'again':return go('invent');
+    case 'igo':return invent();
+    case 'addr':return go('add',{cat:null});
+    case 'ago':return parseRecipe();
+    case 'adel':APHOTO=null;$('aphoto').value='';$('aprev').hidden=true;$('alabel').textContent='Fotografa la ricetta';return;
+    case 'cok':return codeOk();
+    case 'ccancel':$('codebox').hidden=true;if(codeRes){codeRes(null);codeRes=null}return;
+    case 'pdel':PHOTO=null;$('iphoto').value='';$('pprev').hidden=true;$('plabel').textContent='Scatta o scegli una foto degli ingredienti';return;
+    case 'save':return saveGen(t);
+    case 'del':return delSaved(t);
+    case 'start':return go('cook',{step:0});
+    case 'minus':S.serv=Math.max(1,(S.serv||r.serv)-1);return detail();
+    case 'plus':S.serv=(S.serv||r.serv)+1;return detail();
+    case 'exit':return go('detail');
+    case 'prev':if(S.step>0){stopT();S.step--;cook()}return;
+    case 'next':if(S.step<r.steps.length-1){stopT();S.step++;cook()}else go('detail');return;
+    case 'sl':{const p=$('slp');p.hidden=!p.hidden;t.textContent=p.hidden?'Lista della spesa':'Chiudi lista della spesa';if(!p.hidden)slUpd();return}
+    case 'slcopy':{const done=ok=>{t.textContent=ok?'Copiata ✓':'Non riuscita';setTimeout(()=>{t.textContent='Copia lista'},2000)};try{navigator.clipboard.writeText(slText()).then(()=>done(true),()=>done(false))}catch(err){done(false)}return}
+    case 'copy':{const f=(S.serv||r.serv)/r.serv;const done=ok=>{t.textContent=ok?'Copiata ✓':'Non riuscita';setTimeout(()=>{t.textContent='Copia ricetta'},2000)};try{navigator.clipboard.writeText(txt(r,f)).then(()=>done(true),()=>done(false))}catch(err){done(false)}return}
+    case 'qx':$('q').value='';list();$('q').focus();return;
+    case 'tgo':return toggleT();
+    case 'treset':stopT();return cook();
+  }
+});
+$('q').addEventListener('input',list);
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#slp'))slUpd()});
+function invForm(){const f=S.f||{};$('iing').value=f.ing||'';$('ipor').value=f.por||'';$('ipers').value=f.pers||2;$('itime').value=f.time||'';$('ibase').checked=f.base!==false;$('imsg').textContent='';$('igo').disabled=busy;$('igo').textContent=busy?'Sto inventando...':'Inventa la ricetta'}
+for(const id of['iing','ipor','ipers','itime','ibase'])$(id).addEventListener('input',()=>{S.f={ing:$('iing').value,por:$('ipor').value,pers:$('ipers').value,time:$('itime').value,base:$('ibase').checked}});
+let PHOTO=null;
+function shrink(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const m=1280,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b||file)},'image/jpeg',.85)}catch(e){URL.revokeObjectURL(u);res(file)}};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
+$('iphoto').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('imsg').textContent='';const b=await shrink(f);if(!b){$('imsg').textContent='Non riesco a leggere questa foto: prova con un\'altra.';return}PHOTO=b;$('pimg').src=URL.createObjectURL(b);$('pprev').hidden=false;$('plabel').textContent='Cambia foto'});
+async function invent(){
+  if(busy||!SAMPLE)return;
+  const ing=$('iing').value.trim();if(!ing&&!PHOTO){$('imsg').textContent='Scatta una foto o scrivi almeno un ingrediente.';return}
+  const por=$('ipor').value,pers=Math.max(1,Math.min(20,parseInt($('ipers').value)||2)),time=$('itime').value,base=$('ibase').checked;
+  busy=true;$('igo').disabled=true;$('igo').textContent='Sto inventando...';$('imsg').textContent='Ci vuole qualche secondo.';
+  try{
+    const j=await post({action:'invent',ing,por,pers,time,base,image:PHOTO?await b64(PHOTO):''});
+    if(!j.ok)throw new Error(j.error||'');
+    const g=fromDoc('__gen',j.recipe);if(!g)throw new Error('');
+    g.gen=true;g.saved=false;g.notes=g.notes.concat('Ti piace? Tocca "Salva nel ricettario" qui sopra.');
+    busy=false;go('detail',{id:'__gen',gen:g,step:0,serv:null});
+  }catch(err){
+    busy=false;$('igo').disabled=false;$('igo').textContent='Inventa la ricetta';
+    $('imsg').textContent=(err&&err.message)||'Non sono riuscito a inventare la ricetta. Controlla la connessione e riprova.';
+  }
+}
+let APHOTO=null;
+$('aphoto').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('amsg').textContent='';const b=await shrink(f);if(!b){$('amsg').textContent='Non riesco a leggere questa foto: prova con un\'altra.';return}APHOTO=b;$('aimg').src=URL.createObjectURL(b);$('aprev').hidden=false;$('alabel').textContent='Cambia foto'});
+async function parseRecipe(){
+  if(busy)return;const text=$('atext').value.trim();
+  if(!text&&!APHOTO){$('amsg').textContent='Scrivi la ricetta o fotografala.';return}
+  const code=await getCode();if(!code)return;
+  busy=true;$('ago').disabled=true;$('ago').textContent='Sto preparando la scheda...';$('amsg').textContent='Ci vuole qualche secondo.';
+  try{
+    const j=await post({action:'parse',code,text,image:APHOTO?await b64(APHOTO):''});
+    if(!j.ok&&j.error==='codice'){forgetCode();throw new Error('Il codice di famiglia non è giusto: riprova.')}
+    if(!j.ok)throw new Error(j.error||'');
+    const g=fromDoc('__gen',j.recipe);if(!g)throw new Error('');
+    g.gen=true;g.parsed=true;g.saved=false;
+    busy=false;$('ago').disabled=false;$('ago').textContent='Prepara la scheda';$('atext').value='';APHOTO=null;$('aprev').hidden=true;$('alabel').textContent='Fotografa la ricetta';
+    go('detail',{id:'__gen',gen:g,step:0,serv:null});
+  }catch(err){busy=false;$('ago').disabled=false;$('ago').textContent='Prepara la scheda';$('amsg').textContent=(err&&err.message)||'Non sono riuscito a preparare la scheda. Riprova.'}
+}
+const CK='ricettario_codice';let CODE=null,codeRes=null;try{CODE=localStorage.getItem(CK)}catch(e){}
+function forgetCode(){CODE=null;try{localStorage.removeItem(CK)}catch(e){}}
+function getCode(){if(CODE)return Promise.resolve(CODE);return new Promise(res=>{codeRes=res;$('cin').value='';$('cmsg').textContent='';$('codebox').hidden=false;setTimeout(()=>$('cin').focus(),50)})}
+async function codeOk(){
+  const c=$('cin').value.trim();if(!c){$('cmsg').textContent='Scrivi il codice.';return}
+  $('cok').disabled=true;$('cmsg').textContent='';
+  try{const j=await post({action:'check',code:c});$('cok').disabled=false;
+    if(!j.ok){$('cmsg').textContent='Codice sbagliato.';return}
+    CODE=c;try{localStorage.setItem(CK,c)}catch(e){}
+    $('codebox').hidden=true;if(codeRes){codeRes(c);codeRes=null}
+  }catch(e){$('cok').disabled=false;$('cmsg').textContent='Nessuna connessione, riprova.'}
+}
+$('cin').addEventListener('keydown',e=>{if(e.key==='Enter')codeOk()});
+async function saveGen(btn){
+  if(saving||!DB||!S.gen)return;
+  const code=await getCode();if(!code)return;
+  saving=true;btn.disabled=true;btn.textContent='Salvataggio...';
+  const g=S.gen;
+  const body={name:g.name,cat:g.cat,desc:g.desc,serv:g.serv,unit:g.unit,time:g.time,ai:!g.parsed,
+    ing:g.ing.map(i=>({n:i[0],q:i[1],u:i[2]})),steps:g.steps.map(s=>({t:s[0],x:s[1],s:s[2],i:s[3]})),notes:g.notes.filter(n=>!n.startsWith('Ti piace?'))};
+  try{const j=await post({action:'save',code,recipe:body});
+    if(!j.ok){if(j.error==='codice'){forgetCode();throw new Error('Il codice di famiglia non è giusto: tocca di nuovo Salva e riprova.')}throw new Error(j.error||'')}
+    saving=false;const id=j.id;U=U.filter(x=>x.id!==id).concat(fromDoc(id,body));go('detail',{id,cat:g.cat,gen:null,step:0,serv:null})}
+  catch(err){saving=false;btn.disabled=false;btn.textContent='Salva nel ricettario';$('smsg').textContent=(err&&err.message)||'Salvataggio non riuscito. Controlla la connessione e riprova.'}
+}
+async function delSaved(btn){
+  if(!delArm){delArm=true;btn.textContent='Tocca di nuovo per eliminarla davvero';setTimeout(()=>{if(delArm&&btn.isConnected){delArm=false;btn.textContent='Elimina dal ricettario'}},4000);return}
+  delArm=false;const code=await getCode();if(!code){btn.textContent='Elimina dal ricettario';return}
+  btn.disabled=true;const id=S.id;
+  try{const j=await post({action:'delete',code,id});if(!j.ok){if(j.error==='codice')forgetCode();throw new Error()}U=U.filter(x=>x.id!==id);go('list',{id:null})}catch(err){btn.disabled=false;btn.textContent='Eliminazione non riuscita, riprova'}
+}
+function fromDoc(id,d){
+  const s=x=>String(x??'');
+  if(!d||!Array.isArray(d.ing)||!Array.isArray(d.steps))return null;
+  return{id,saved:true,ai:!!d.ai,name:s(d.name)||'Ricetta',cat:CATS.includes(d.cat)?d.cat:'Secondi',desc:s(d.desc),serv:Number(d.serv)>0?Number(d.serv):1,unit:s(d.unit)||'persone',time:s(d.time),
+    ing:d.ing.map(i=>[s(i.n),Number(i.q)>0?Number(i.q):1,s(i.u)]),steps:d.steps.map(t=>[s(t.t),s(t.x),Math.max(0,Number(t.s)||0),(Array.isArray(t.i)?t.i:[]).map(Number).filter(Number.isInteger)]),notes:(Array.isArray(d.notes)?d.notes:[]).map(s)};
+}
+let LOADERR=false;
+(async()=>{
+  if(!apiOn()){UL=true;if((S.view==='detail'||S.view==='cook')&&!cur())show();return}
+  try{
+    const r=await fetch(API+'?action=list');const j=await r.json();
+    if(!j.ok)throw new Error();
+    U=(j.recipes||[]).map(d=>fromDoc(String(d.id),d)).filter(Boolean);DB=true;
+    if(j.ai){SAMPLE={};$('pbox').hidden=false;$('por').hidden=false}
+  }catch(e){LOADERR=true}
+  UL=true;
+  if(S.view==='list')list();else if((S.view==='detail'||S.view==='cook')&&String(S.id).startsWith('f'))show();
+})();
+addEventListener('keydown',e=>{if(S.view!=='cook')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();if(e.key==='Escape')$('exit').click()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view==='cook')lock(true)});
+
+const start=d=>{if(d&&d.view&&(d.view==='list'||d.view==='invent'||(d.id==='__gen'&&d.gen)||String(d.id).startsWith('f')||R.some(r=>r.id===d.id)))S=Object.assign(S,d);if(S.view==='invent'||S.view==='add')S.view='list';if(S.cat&&!CATS.includes(S.cat))S.cat=null;show()};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
