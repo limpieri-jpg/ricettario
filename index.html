@@ -44,6 +44,8 @@ header p{margin:6px 0 0;opacity:.85}
 <style>
 #list{padding:6px 0 40px;display:grid;gap:14px}
 #sbox{padding-top:22px;position:relative}
+#editf{display:grid;gap:12px}#editf label{display:grid;gap:6px;font-size:15px;color:var(--soft);text-align:left}#editf input,#editf textarea{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}#editf textarea{min-height:130px;resize:vertical}#emsg{margin:0;color:var(--soft);font-size:14px;min-height:1.2em;text-align:center}
+
 #bylab{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:16px;color:var(--soft)}#bylab[hidden]{display:none}#by{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink)}
 .sby{display:grid;gap:6px;margin:0 0 10px;font-size:15px;color:var(--soft);text-align:left}.sby input{font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink)}
 #q{width:100%;font:16px Inter,sans-serif;min-height:50px;padding:12px 44px 12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -366,7 +368,26 @@ let T={left:0,run:false,end:0,tick:null,done:false},wake=null;
 
 const fmtQ=(q,u,f)=>{let v=q*f;v=v>=10?Math.round(v):Math.round(v*10)/10;return (String(v).replace('.',','))+(u?' '+u:'')};
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60),x=s%60;return m+':'+String(x).padStart(2,'0')};
-let U=[],UL=false,DB=null,saving=false,delArm=false;const ALL=()=>R.concat(U);
+let U=[],UL=false,DB=null,saving=false,delArm=false;const ALL=()=>R.concat(U).map(withE);
+let E={},editing=false;const withE=r=>E[r.id]?Object.assign({},r,E[r.id]):r;
+function editForm(){const r=cur();if(!r||r.gen)return;
+  $('detail').innerHTML=`<div id="editf"><p class="cat" style="margin:0">Modifica la ricetta</p>
+  <label>Nome<input id="ename" type="text" maxlength="120" value="${esc(r.name)}"></label>
+  <label>Descrizione<textarea id="edesc" maxlength="2000">${esc(r.desc)}</textarea></label>
+  <label>Autore<input id="eby" type="text" maxlength="40" value="${esc(AUT(r))}"></label>
+  <button class="go save" id="esave">Salva le modifiche</button><p id="emsg" aria-live="polite"></p>
+  <button class="again" id="ecancel" style="margin-top:0">Annulla</button></div>`;
+  $('htitle').textContent='Modifica';setTimeout(()=>{const e=$('ename');if(e)e.focus()},50)}
+async function saveEdit(btn){
+  if(editing)return;const r=cur();if(!r)return;
+  const name=$('ename').value.trim().replace(/\s+/g,' '),desc=$('edesc').value.trim(),by=$('eby').value.trim().replace(/\s+/g,' ');
+  if(!name){$('emsg').textContent='Il nome non può restare vuoto.';return}
+  if(!by){$('emsg').textContent='Scrivi il nome dell\'autore.';return}
+  editing=true;btn.disabled=true;btn.textContent='Salvataggio...';
+  try{await persistEdit(r.id,{name,desc,by});E[r.id]={name,desc,by};editing=false;go('detail')}
+  catch(err){editing=false;btn.disabled=false;btn.textContent='Salva le modifiche';$('emsg').textContent=(err&&err.message)||'Salvataggio non riuscito. Riprova.'}
+}
+async function persistEdit(id,o){const j=await post(Object.assign({action:'edit',id},o));if(!j.ok)throw new Error(j.error||'')}
 const cur=()=>S.id==='__gen'?S.gen:ALL().find(r=>r.id===S.id);
 let SAMPLE=null,busy=false;
 const API='https://script.google.com/macros/s/AKfycbyHe37gT1tcjVxt9EyE1-nhb05uj5fFA0UVkvlZ-meMduNFJxQn0hWlOsYUOKnzdiuaGw/exec';
@@ -447,7 +468,7 @@ function show(){
   $('hsub').textContent=inv||addv?'Ricettario Luigi':r&&S.view!=='list'?r.serv+' '+r.unit:(S.cat?'Ricettario Luigi':'Le ricette di casa, pronte da cucinare passo per passo.');
   $('q').placeholder=S.cat?'Cerca in tutte le ricette':'Cerca per nome o ingrediente (es. banane, vino)';
   document.body.style.overflow=S.view==='cook'?'hidden':'';
-  if(S.view==='list')list();else if(S.view==='detail'){detail();if(r.gen){$('detail').insertAdjacentHTML('afterbegin',DB?`<label class="sby">Il tuo nome<input id="sby" type="text" maxlength="40" autocomplete="given-name" placeholder="Es. Luigi" value="${esc(MYNAME)}"></label><button class="go save" id="save">Salva nel ricettario</button><p id="smsg" class="smsg"></p>`:'');if(!r.parsed)$('detail').insertAdjacentHTML('beforeend','<button class="again" id="again">Inventane un\'altra</button>')}else if(r.saved&&DB){delArm=false;$('detail').insertAdjacentHTML('beforeend','<button class="again del" id="del">Elimina dal ricettario</button>')}}else if(inv)invForm();else if(addv)$('amsg').textContent='';else cook();
+  if(S.view==='list')list();else if(S.view==='detail'){detail();if(r.gen){$('detail').insertAdjacentHTML('afterbegin',DB?`<label class="sby">Il tuo nome<input id="sby" type="text" maxlength="40" autocomplete="given-name" placeholder="Es. Luigi" value="${esc(MYNAME)}"></label><button class="go save" id="save">Salva nel ricettario</button><p id="smsg" class="smsg"></p>`:'');if(!r.parsed)$('detail').insertAdjacentHTML('beforeend','<button class="again" id="again">Inventane un\'altra</button>')}else{if(DB)$('detail').insertAdjacentHTML('beforeend','<button class="again" id="edit">Modifica nome, descrizione o autore</button>');if(r.saved&&DB){delArm=false;$('detail').insertAdjacentHTML('beforeend','<button class="again del" id="del">Elimina dal ricettario</button>')}}}else if(inv)invForm();else if(addv)$('amsg').textContent='';else cook();
 }
 function go(v,extra){stopT();Object.assign(S,{view:v},extra||{});lock(v==='cook');show();scrollTo(0,0)}
 
@@ -469,6 +490,9 @@ document.addEventListener('click',e=>{
     case 'pdel':PHOTO=null;$('iphoto').value='';$('pprev').hidden=true;$('plabel').textContent='Scatta o scegli una foto degli ingredienti';return;
     case 'save':return saveGen(t);
     case 'del':return delSaved(t);
+    case 'edit':return editForm();
+    case 'esave':return saveEdit(t);
+    case 'ecancel':return go('detail');
     case 'start':return go('cook',{step:0});
     case 'minus':S.serv=Math.max(1,(S.serv||r.serv)-1);return detail();
     case 'plus':S.serv=(S.serv||r.serv)+1;return detail();
@@ -569,7 +593,7 @@ let LOADERR=false;
   try{
     const r=await fetch(API+'?action=list');const j=await r.json();
     if(!j.ok)throw new Error();
-    U=(j.recipes||[]).map(d=>fromDoc(String(d.id),d)).filter(Boolean);DB=true;
+    U=(j.recipes||[]).map(d=>fromDoc(String(d.id),d)).filter(Boolean);E=j.edits&&typeof j.edits==='object'?j.edits:{};DB=true;
     if(j.ai){SAMPLE={};$('pbox').hidden=false;$('por').hidden=false}
   }catch(e){LOADERR=true}
   UL=true;
